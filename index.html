@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anybody Home?</title>
+  <style>
+    :root {
+      --bg: #111315;
+      --surface: #181c20;
+      --text: #d9dde1;
+      --muted: #7c858e;
+      --border: #272c31;
+      --accent-green: #22c55e;
+      --accent-green-glow: rgba(34, 197, 94, 0.35);
+      --projection-bg: #f6f8fa;
+      --projection-text: #1b1f23;
+
+      --paper-bg: #f5f4ef;
+      --paper-text: #1f2428;
+      --paper-muted: #6b7280;
+      --paper-border: #dcdad1;
+
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--serif);
+      font-size: 18px;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    body.exhibit-mode {
+      background-color: var(--paper-bg);
+      color: var(--paper-text);
+    }
+
+    body:not(.exhibit-mode)::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(148, 163, 184, 0.06), transparent 60%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Views */
+    .view {
+      display: block;
+    }
+
+    .view.hidden {
+      display: none;
+    }
+
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      padding: 72px 20px 100px;
+    }
+
+    /* Main Story Header */
+    .main-header {
+      margin-bottom: 52px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(2rem, 5vw, 2.6rem);
+      letter-spacing: -0.01em;
+      color: #f1f5f9;
+      line-height: 1.2;
+    }
+
+    .story p {
+      margin-bottom: 1.35em;
+      text-wrap: pretty;
+    }
+
+    .story em {
+      font-style: italic;
+      color: #eef2f6;
+    }
+
+    /* Inline Locked / Unlocked Exhibit Teaser */
+    .inline-exhibit-box {
+      margin: 34px 0;
+      padding: 18px 20px;
+      border: 1px dashed var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: all 0.3s ease;
+    }
+
+    .inline-exhibit-box.unlocked {
+      border-style: solid;
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.06);
+      color: #bbf7d0;
+    }
+
+    .inline-exhibit-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inline-exhibit-label strong {
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      color: #cbd5e1;
+    }
+
+    .inline-exhibit-box.unlocked .inline-exhibit-label strong {
+      color: #4ade80;
+    }
+
+    .inline-open-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: all 0.2s ease;
+    }
+
+    .inline-open-btn:hover {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .inline-exhibit-box.unlocked .inline-open-btn {
+      display: inline-block;
+    }
+
+    /* Projected Tabletop Document */
+    .projection-wrapper {
+      margin: 44px -8px;
+    }
+
+    .projection-panel {
+      background: var(--projection-bg);
+      color: var(--projection-text);
+      border-radius: 6px;
+      padding: 28px 26px 24px;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.8),
+        0 0 42px rgba(226, 232, 240, 0.16),
+        0 20px 50px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.5s ease;
+    }
+
+    .projection-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(15, 23, 42, 0.018) 0px,
+        rgba(15, 23, 42, 0.018) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      pointer-events: none;
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #64748b;
+      border-bottom: 1px solid #dbe2ea;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    .rec-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .rec-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #dc2626;
+      animation: pulse-red 1.8s infinite;
+    }
+
+    .projection-panel.signed .rec-dot::before {
+      background: var(--accent-green);
+      animation: none;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .alien-title {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #0f172a;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+
+    .clauses {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #334155;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 16px;
+      user-select: none;
+    }
+
+    .clauses p {
+      margin-bottom: 10px;
+    }
+
+    .clause-num {
+      font-weight: 700;
+      color: #0f172a;
+      margin-right: 6px;
+    }
+
+    .doc-subject-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 20px;
+      background: #edf2f7;
+      padding: 10px 12px;
+      border-radius: 4px;
+    }
+
+    .doc-subject-row strong {
+      color: #0f172a;
+    }
+
+    .doc-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .translate-btn {
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #64748b;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      padding: 6px 0;
+      transition: color 0.2s;
+    }
+
+    .translate-btn:hover {
+      color: #0f172a;
+    }
+
+    .error-msg {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #b91c1c;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    .tick-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow:
+        0 0 0 4px rgba(34, 197, 94, 0.16),
+        0 0 24px var(--accent-green-glow);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      animation: glow-pulse 2.2s infinite;
+    }
+
+    .tick-btn:hover:not(:disabled) {
+      background: #15803d;
+      transform: translateY(-1px) scale(1.02);
+    }
+
+    .tick-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .tick-btn:disabled {
+      cursor: default;
+      animation: none;
+      background: #0f172a;
+      color: #4ade80;
+      box-shadow: none;
+      padding: 10px 20px;
+    }
+
+    .tick-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    @keyframes glow-pulse {
+      0%, 100% {
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16), 0 0 22px rgba(34, 197, 94, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0.24), 0 0 34px rgba(34, 197, 94, 0.6);
+      }
+    }
+
+    .signed-stamp {
+      display: none;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #cbd5e1;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #15803d;
+      letter-spacing: 0.06em;
+    }
+
+    .projection-panel.signed {
+      opacity: 0.9;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .projection-panel.signed .signed-stamp {
+      display: block;
+    }
+
+    .locked-hint {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 18px;
+      letter-spacing: 0.06em;
+    }
+
+    /* Transit White-out Flash */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+      transition: opacity 0.65s ease;
+    }
+
+    .flash-overlay.active {
+      opacity: 0.92;
+      transition: opacity 0.08s ease;
+    }
+
+    /* Unlocked Ending */
+    .ending-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .ending-section.unlocked {
+      display: block;
+    }
+
+    .ending-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Exhibit A Launch Card at End */
+    .exhibit-launch-card {
+      margin-top: 52px;
+      padding: 28px 26px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #171c20, #121619);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .exhibit-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #4ade80;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .exhibit-badge::before {
+      content: "✓";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.18);
+      font-size: 11px;
+    }
+
+    .exhibit-launch-card h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 1.65rem;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .exhibit-launch-card p {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #94a3b8;
+      margin-bottom: 22px;
+    }
+
+    .open-exhibit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px 20px;
+      background: #f5f4ef;
+      color: #111315;
+      border: none;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .open-exhibit-btn:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .end-footer {
+      margin-top: 36px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .mango-dots {
+      letter-spacing: 0.22em;
+      font-size: 15px;
+    }
+
+    /* ==========================================
+       EXHIBIT A READER VIEW (FROM ONE MINUTE AGO)
+       ========================================== */
+    .exhibit-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(245, 244, 239, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--paper-border);
+    }
+
+    .exhibit-topbar-inner {
+      max-width: 650px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-btn {
+      background: none;
+      border: 1px solid #c9c6bc;
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .back-btn:hover {
+      background: #1f2428;
+      border-color: #1f2428;
+      color: #f5f4ef;
+    }
+
+    .exhibit-file-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--paper-muted);
+      text-transform: uppercase;
+    }
+
+    .progress-bar-track {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #374151;
+      transition: width 0.08s linear;
+    }
+
+    .exhibit-container {
+      max-width: 650px;
+      margin: 0 auto;
+      padding: 56px 20px 100px;
+    }
+
+    .exhibit-header {
+      margin-bottom: 48px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--paper-border);
+    }
+
+    .exhibit-dossier-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--paper-muted);
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    .exhibit-title {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(2rem, 5.5vw, 2.7rem);
+      color: #111827;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .inner-story p {
+      margin-bottom: 1.25em;
+      color: var(--paper-text);
+      text-wrap: pretty;
+    }
+
+    .chapter-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      color: var(--paper-muted);
+      text-align: center;
+      margin: 56px 0 28px;
+      position: relative;
+    }
+
+    .chapter-num:first-of-type {
+      margin-top: 12px;
+    }
+
+    .chapter-num::before,
+    .chapter-num::after {
+      content: "";
+      display: inline-block;
+      width: 24px;
+      height: 1px;
+      background: #cfcdc4;
+      vertical-align: middle;
+      margin: 0 14px;
+    }
+
+    .note-block {
+      margin: 22px 0;
+      padding: 16px 20px;
+      border-left: 2px solid #9ca3af;
+      background: rgba(0, 0, 0, 0.025);
+      font-style: italic;
+      color: #111827;
+    }
+
+    .note-block p {
+      margin-bottom: 0.35em;
+    }
+
+    .note-block p:last-child {
+      margin-bottom: 0;
+    }
+
+    .exhibit-end-footer {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--paper-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      text-align: center;
+    }
+
+    .exhibit-end-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      color: var(--paper-muted);
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 540px) {
+      body {
+        font-size: 16.5px;
+      }
+      .container {
+        padding: 48px 18px 80px;
+      }
+      .exhibit-container {
+        padding: 40px 18px 84px;
+      }
+      .projection-wrapper {
+        margin: 36px 0;
+      }
+      .projection-panel {
+        padding: 22px 18px 20px;
+      }
+      .doc-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .tick-btn {
+        width: 100%;
+      }
+      .translate-btn {
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <!-- =================================================
+       VIEW 1: OUTER STORY ("ANYBODY HOME?")
+       ================================================= -->
+  <div class="view" id="mainView">
+    <main class="container">
+      <header class="main-header">
+        <div class="meta">
+          <span>18:00 // OVERCAST</span>
+          <span>FOR HAYLEY</span>
+        </div>
+        <h1>Anybody Home?</h1>
+      </header>
+
+      <article class="story">
+        <p>By five-thirty, fine rain blackened the tarmac under a flat grey sky. Red double-deckers idled nose to tail, upper windows fogged white. Black cabs hissed past as commuters folded umbrellas and filed down the Underground stairs.</p>
+
+        <p>Across the junction sat a narrow convenience shop. Behind the till, Hayley closed the cash drawer. She was twenty, pale under the fluorescent strips, her blonde hair pinned in a loose knot. She had been on her feet since ten. Without a word to the man taking the late shift, she left her green apron under the counter and zipped her black parka. At six, she stepped into the drizzle, ignored the station queue, and started walking home.</p>
+
+        <p>Ten minutes on, she passed through tall black iron railings into the park. Cutting through saved twenty minutes and the peak fare on her Oyster card. Wet tarmac curved between rows of plane trees, their mottled trunks dark with rain. Streetlamps stood far apart, throwing thin pools of light over dead leaves. Behind her, the hum of traffic flattened out, then stopped.</p>
+
+        <p>Mist settled low across the grass. She turned left where the footbridge should have been and stepped onto an unmarked gravel track. The lamps ended. She pulled her phone from her jeans pocket. No signal. Above the bare branches, the dull orange glow of the city had vanished.</p>
+
+        <p>She doubled back for the tarmac, but the gravel split into narrow tracks she did not recognise. Every turn led only to dark turf and wet bark. She walked on, losing count of the minutes. Her legs ached from the shift; her heels rubbed inside her trainers. Her stomach was hollow—she had eaten nothing since a reduced meal-deal sandwich at noon.</p>
+
+        <p>Then a patch of yellow showed in the grass. Three paces off the path lay a mango, smooth and completely dry despite the rain. Beyond it lay another, and a third, spaced with tidy precision toward the trees. She stopped. Mangoes were her one true weakness—the single small luxury she still bought whenever she had spare change.</p>
+
+        <p>Nothing about it made sense: the season, the dry skin, the neat spacing in the dark. Still, she crouched, hooked a thumbnail under the peel, and bit in. It was nothing like the dull, stringy things sealed in supermarket plastic. The flesh was cold, dense, and absurdly sweet. At once, the ache in her calves and the hollow in her stomach eased.</p>
+
+        <p>She dropped the stone and moved on. Eating some, stuffing others into the deep side pockets of her parka, she followed the line deeper beneath the trees. When she looked up, a strange wooden cabin stood in a clearing ahead—pale timber, a flat roof, one window lit with clinical white light. In all her years cutting through the park, she had never seen it.</p>
+
+        <p>A maintenance hut, she thought, or a park keeper's lodge. Whoever was inside would know the way back to the main gate. With any luck, there was a kettle on, and she might wangle a cup of hot tea.</p>
+
+        <p>She stepped onto the porch and raised her hand to knock. She stopped an inch from the door.</p>
+
+        <p>Her fingers were gone. Protruding from her sleeve was a blunt, plush paw, soft and rounded like a teddy bear's.</p>
+
+        <p>She fumbled urgently at her jeans pocket for her phone. The padded paws could barely grip the smooth metal; it nearly slipped before she clamped it between both palms and jammed the side button awake. She tapped the front camera with a furry thumb—which, somehow, the screen accepted.</p>
+
+        <p>In the cold glow of the lens, a pink bear stared back. It had thick, immaculately clean fur, neat half-circle ears, a short snout tipped with a dark button nose, and wide, glossy green eyes.</p>
+
+        <p>Her throat tightened, tears welling behind the bright green glass of her eyes. Just as she was about to cry, the door clicked and swung smoothly inward.</p>
+
+        <p>Inside, the room was spotless, climate-controlled, and gleaming. A single table stood in the centre. On it sat a pot of hot tea and, beside it, a small yellow cake. Her bear's nose caught the scent at once: mango.</p>
+
+        <p>Too tired to interrogate the ethics of enchanted hospitality, she walked inside and shut the door behind her. The room was empty.</p>
+
+        <p>"Hello?" she asked softly. "Is anyone here?"</p>
+
+        <p>"The preferred phrase is, <em>'Anybody home?'</em>"</p>
+
+        <p>The voice came through a recessed ceiling speaker, polite, flat, and faintly metallic—like a station announcement recorded by someone who had never actually caught a train. Before she could reply, it went on. "Please sit at the table. Pour your own tea. Cutlery is provided. The cake is complimentary. I ask the questions; you provide the answers."</p>
+
+        <p>She opened her mouth to ask what was happening.</p>
+
+        <p>"No questions," the voice interrupted smoothly. "Wait for the prompt."</p>
+
+        <p>Too exhausted to argue with a ceiling, she pulled out a chair, poured the tea, and started on the cake. It was delicious and not very large, yet the knife and fork were a minor nightmare. The metal handles kept twisting out of her plush paws, and it took her a humiliatingly long time to finish.</p>
+
+        <p>Cradling the teacup between both paws, she looked slowly around the bare white room. At last, she spotted a small dark dome camera mounted flush with the ceiling, tilted directly at her.</p>
+
+        <p>"Is this a prank show?" she asked. "Channel 4? Some YouTube stunt?"</p>
+
+        <p>"I haven't prompted you," the voice said evenly. "Please refrain from unscheduled input."</p>
+
+        <p>"Sorry," she muttered, sulking into her tea.</p>
+
+        <p>"Name?"</p>
+
+        <p>"Hayley."</p>
+
+        <p>"Thank you. Confirm consumption of the mangoes."</p>
+
+        <p>"Yes."</p>
+
+        <p>"Standard policy is to take only what you eat," the voice said, devoid of warmth. "You have exceeded your allocation. Consequently, a balance is owed."</p>
+
+        <p>"I have a contactless card," she said quickly. "I can pay. Also—do you happen to know why I'm a pink bear?"</p>
+
+        <p>"Hayley the bear," the voice corrected. "You are speaking out of turn."</p>
+
+        <p>That did it. She burst into tears. Hot drops darkened the pastel fur beneath her green eyes as the whole day spilled out: ten hours behind a perspex screen, aching feet, a soggy sandwich, losing her way in the dark, and now sitting in a shed in a fur suit she couldn't unzip.</p>
+
+        <p>A brief crackle came from the speaker—almost like a muted sigh, or a producer flicking a switch.</p>
+
+        <p>"Very well," the voice said, marginally brisker. "Tell me a story. Once the threshold of satisfaction is met, your form will be restored and transit arranged."</p>
+
+        <p>She stopped crying and wiped her snout with the back of a furry wrist. "All right. I'll tell you one about a prince, a knight, and a princess."</p>
+
+        <p>"No. Absolutely not. We are not doing that."</p>
+
+        <p>"It's not one of those dull fairy tales, I promise—"</p>
+
+        <p>"I am fully aware of which version you intend to tell," the voice cut in, prim as a broadcast regulator. "Not every tier of the audience is cleared for that kind of content."</p>
+
+        <p>"Audience?"</p>
+
+        <p>She glanced back up at the ceiling dome. So it <em>was</em> a broadcast after all. Oddly, she felt a small, flat pinch of disappointment—half of her had preferred the idea of magic to the idea of content.</p>
+
+        <p>She propped her oversized pink head in her bear paws and stared at the teapot until an idea settled. Then she began.</p>
+
+        <!-- LOCKED TRANSCRIPT PLACEHOLDER -->
+        <div class="inline-exhibit-box" id="inlineExhibitBox">
+          <div class="inline-exhibit-label">
+            <strong id="inlineExhibitTitle">[ EXHIBIT A // TRANSCRIPT LOCKED ]</strong>
+            <span id="inlineExhibitSub">Recorded narrative withheld pending release signature below.</span>
+          </div>
+          <button type="button" class="inline-open-btn" id="inlineOpenBtn">READ TRANSCRIPT →</button>
+        </div>
+
+        <p>For the next twenty minutes, her voice filled the bright, airless room. The camera lens did not blink. The tea went cold.</p>
+
+        <p>When she finished, three seconds passed, followed by a soft, approving chime from the speaker.</p>
+
+        <p>"Acceptable," the voice said. "Engagement metrics are satisfactory. You may revert now."</p>
+
+        <p>Instantly, the plush paws were gone. Her slender fingers rested on the tabletop. She grabbed her phone and checked the dark glass of the screen: her own pale face stared back, her blonde hair still in its loose knot. She thanked the voice over and over, shoved back her chair, and turned for the door.</p>
+
+        <p>"One moment," the voice said. "Exit requires a signature."</p>
+
+        <p>A sharp rectangle of light projected onto the tabletop, crowded with dense, angular script she could not read—not English, not any alphabet she recognised, arranged in neat numbered clauses.</p>
+
+        <p>"Tap the green tick to proceed."</p>
+
+        <p>"What is it about?"</p>
+
+        <p>"Standard release and incident log."</p>
+
+        <p>"A log of what?"</p>
+
+        <p>"Of why you were here, and the rights to what you just said. Please tap the green tick. You're holding up the queue."</p>
+
+        <p>Nobody ever read the terms anyway.</p>
+
+        <!-- INTERACTIVE PROJECTED AGREEMENT -->
+        <section class="projection-wrapper" aria-label="Projected Release Document">
+          <div class="projection-panel" id="agreementPanel">
+            <div class="doc-header">
+              <span>FORM ◊-884 // STANDARD RELEASE</span>
+              <span class="rec-dot" id="recStatus">CAM 04 LIVE</span>
+            </div>
+
+            <div class="alien-title">
+              ΞΔΘ · ∇ΦΨΩ-∑ΠΛ // ⊗-09
+            </div>
+
+            <div class="doc-subject-row">
+              <span>SUBJECT: <strong>HAYLEY (REVERTED)</strong></span>
+              <span>BALANCE: <strong>SETTLED (NARRATIVE)</strong></span>
+              <span>EXHIBIT A: <strong>LOCKED</strong></span>
+            </div>
+
+            <div class="clauses" aria-label="Unreadable clauses">
+              <p><span class="clause-num">§ 1.01</span> ∀Δ ∈ ΞΘ, ∂Ψ/∂Ω ≡ ∇(Φ ⊕ Λ) — ∏Σ ≠ ∅ ∩ {◊△▽}. ΘΞΩ ⊢ ∃Π(Φ ∧ Ψ) ≈ ∞ ⊂ ⊗.</p>
+              <p><span class="clause-num">§ 1.02</span> ∇Λ ∪ {Σ, Φ, Δ} ⇒ ⊥ ∉ ΩΨ; ∂Ξ ≤ ∫(Θ ∨ Π) ⊗ ◊. ΦΔΛ ≡ ∃Ω(∑Ψ ∩ ¬∅).</p>
+              <p><span class="clause-num">§ 2.04</span> ∏Θ(Δ ⊕ Ψ) ⊢ ∀Φ ∈ ∇Ξ: √(ΩΣ) ≠ ⊥ ∧ Λ ⊃ {△, □, ◊}. ∃Π ∂Φ/∂Λ ≡ Θ⊗Ψ.</p>
+              <p><span class="clause-num">§ 3.09</span> ∑Ω ∉ ∅ → ∫(Δ ∧ Ξ) ∪ ∇Ψ ≈ ΦΠ. ⊢ ΘΛ ⊂ ⊗(Σ ∨ ∂Ω) — ◊▪◊.</p>
+              <p><span class="clause-num">§ 4.00</span> ∀Ψ(ΔΘ ⊗ Φ) ⇒ ∃Ξ ≡ ∞; ∇Π ∩ ¬⊥ ⊢ {Ω, Λ, Σ} ⊕ ◊.</p>
+            </div>
+
+            <div class="doc-actions">
+              <button type="button" class="translate-btn" id="translateBtn">
+                Request English translation
+              </button>
+
+              <button type="button" class="tick-btn" id="signBtn" aria-label="Tap the green tick to sign and leave">
+                <span class="tick-icon">✓</span>
+                <span id="signBtnText">SIGN &amp; EXIT</span>
+              </button>
+
+              <div class="error-msg" id="errorMsg"></div>
+            </div>
+
+            <div class="signed-stamp" id="signedStamp"></div>
+          </div>
+          <p class="locked-hint" id="lockedHint">[ Tap the green tick to unlock the ending &amp; Exhibit A ]</p>
+        </section>
+
+        <!-- ENDING + UNLOCKED STORY-WITHIN-A-STORY LAUNCHER -->
+        <section class="ending-section" id="endingSection">
+          <p>"All right," she said, and pressed her fingertip to the glowing green tick.</p>
+
+          <p>At once, the room vanished.</p>
+
+          <p>Cold drizzle touched her face. She was standing on the damp concrete outside her own front door.</p>
+
+          <p>Before she could reach for her keys, the door swung open. Her flatmate stood in the hallway in socks and a jumper, frowning.</p>
+
+          <p>"What's wrong with you?" her flatmate asked. "I saw you from the window five minutes ago—you've just been standing out here staring at the door. Forget your keys?"</p>
+
+          <p>Hayley said nothing. She stepped over the threshold and pulled her flatmate into a tight, awkward hug.</p>
+
+          <p>"It's so good to see you," she said.</p>
+
+          <p>Back in her room, she shut the door and told herself she must simply be too tired—low blood sugar, exhaustion, walking home as if sleepwalking. She unzipped her black parka and slid it off her shoulders. It dragged downward, unexpectedly heavy.</p>
+
+          <p>She reached into the deep side pockets. Her fingers met smooth, firm shapes, packed neatly on both sides. One by one, she lifted them out and laid them on her duvet—six whole mangoes.</p>
+
+          <p>She froze.</p>
+
+          <!-- EXHIBIT A LAUNCH CARD -->
+          <div class="exhibit-launch-card">
+            <div class="exhibit-badge">RIGHTS ACQUIRED // EXHIBIT A UNLOCKED</div>
+            <h2>From One Minute Ago</h2>
+            <p>
+              ARCHIVED NARRATIVE TRANSCRIPT — RECORDED IN CABIN 04.<br />
+              Cleared for all audience tiers following Form ◊-884 execution.
+            </p>
+            <button type="button" class="open-exhibit-btn" id="openExhibitBtn">
+              Open Exhibit A: Read the Story →
+            </button>
+          </div>
+
+          <footer class="end-footer">
+            <span>INCIDENT ARCHIVED // THANK YOU FOR PARTICIPATING</span>
+            <span class="mango-dots" title="Six whole mangoes">🥭 🥭 🥭 🥭 🥭 🥭</span>
+          </footer>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <!-- =================================================
+       VIEW 2: EXHIBIT A ("FROM ONE MINUTE AGO")
+       ================================================= -->
+  <div class="view hidden" id="exhibitView">
+    <nav class="exhibit-topbar">
+      <div class="exhibit-topbar-inner">
+        <button type="button" class="back-btn" id="backToMainBtn">← Return to Case File</button>
+        <span class="exhibit-file-tag">EXHIBIT A // LICENSED TRANSCRIPT</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+    </nav>
+
+    <main class="exhibit-container">
+      <header class="exhibit-header">
+        <div class="exhibit-dossier-meta">
+          FORM ◊-884 // ATTACHMENT A<br />
+          SOURCE: HAYLEY (CABIN 04 AUDIO LOG)
+        </div>
+        <h1 class="exhibit-title">From One Minute Ago</h1>
+      </header>
+
+      <article class="inner-story">
+        <div class="chapter-num">I</div>
+
+        <p>I’m sitting by the window with a paper cup on the table. The latte has gone cold, the foam collapsed, and a ring of dried milk clings to the side. A strip of white masking tape is stuck to the cup, covered in handwritten notes and numbers. I turn it away without really looking.</p>
+
+        <p>My phone screen is lit. I’m looking at something, but for the life of me, I can’t remember what.</p>
+
+        <p>A man walks over.</p>
+
+        <p>“Hi, Iris.”</p>
+
+        <p>I look up. He’s nearly forty, wearing a charcoal coat. A total stranger. I feel annoyed, but at the same time, I almost want to laugh.</p>
+
+        <p>“Oh, hey,” I say. “You doing all right?”</p>
+
+        <p>He looks at me for a moment. “Would you like to go for a walk?”</p>
+
+        <p>I stare at him. His nerve is honestly impressive.</p>
+
+        <p>“You’ve got some guts. You don’t even give me your name, and you’re asking me out? Do I know you?”</p>
+
+        <p>“As of a minute ago,” he says.</p>
+
+        <p>I raise an eyebrow. “A minute ago? Okay. You’re in a rush. What’s this really about?”</p>
+
+        <p>“My name is Victor.”</p>
+
+        <p>He asks my age. I laugh. “I’m twenty-one. Don’t you think you’re too old for me?”</p>
+
+        <p>He doesn’t argue. Instead, he calmly lists the names of my family: my mother, Sue, a nurse; my father, Dave, an electrician; my brother, Owen; my sister, Emily.</p>
+
+        <p>I stand up. The chair legs screech against the floor—a nasty sound, like metal dragged across tile. The floor is pale grey, seamless, and much too clean. There’s a horizontal metal grab rail near the door, with another strip of white tape stuck to it. Somewhere beyond the room, I hear the distant hum of trolley wheels.</p>
+
+        <p>A piece of paper is caught beneath the corner of the table. I slide my cup over it.</p>
+
+        <p>“You could’ve pulled those names from any file,” I say. “I don’t know you, and I’m not playing this game.”</p>
+
+        <p>He watches me with a strange, patient expression.</p>
+
+        <p>“I’ll see you next week.”</p>
+
+        <p>I turn and leave.</p>
+
+        <div class="chapter-num">II</div>
+
+        <p>The hallway stretches further than I expect. The lights are a sickly white, and pipes run along the ceiling. The air smells sharply of disinfectant.</p>
+
+        <p>I pass a door with a small sign. I catch a glimpse of the words but don’t stop to read them. The lettering seems cold.</p>
+
+        <p>There’s a notice inside the lift. VISITING HOURS, followed by a phone number. I stare at it for two seconds, and for no reason my heart begins to race. I look away.</p>
+
+        <p>When the doors open, someone wheels in an elderly person beneath a blanket. Their eyes stare blankly ahead. I hate that look. I turn my head.</p>
+
+        <p>At the end of the hall, I find a bench and sit down. I twist a tissue between my fingers until it begins to tear. The paint on the armrest is peeling, exposing dark, rusted metal underneath.</p>
+
+        <p>Then a man appears, approaching as if he has been waiting for me.</p>
+
+        <p>“Iris.”</p>
+
+        <p>His voice is low and familiar, though I don’t know why.</p>
+
+        <p>“Sorry,” I say. “Have we met? You’ve got the wrong person.”</p>
+
+        <p>“I’m Victor.”</p>
+
+        <p>He sits at the other end of the bench. “I’m your husband.”</p>
+
+        <p>I stare at him.</p>
+
+        <p>“My what?”</p>
+
+        <p>“Your husband.”</p>
+
+        <p>“I’m twenty-one. I don’t have a husband.”</p>
+
+        <p>He repeats the names: Sue, Dave, Owen, Emily. Each one lands like a weight, pressing the breath out of my chest.</p>
+
+        <p>“Leave me alone,” I say.</p>
+
+        <p>He doesn’t move. He looks tired, but he doesn’t seem angry.</p>
+
+        <p>“I’ll see you next week.”</p>
+
+        <p>I get up and walk away as fast as I can.</p>
+
+        <div class="chapter-num">III</div>
+
+        <p>I’m sitting in the lounge beside a humming water cooler and a row of connected chairs. The upholstery is blue-grey, cracked at the edges. A sheet of paper is taped above the cooler, its corners curling. I’ve never bothered to read it.</p>
+
+        <p>The man comes over again.</p>
+
+        <p>I stare at him. His face looks like an old photograph that has been poorly cropped.</p>
+
+        <p>“I’ve seen you before, haven’t I?” I say. “I just can’t remember where.”</p>
+
+        <p>“You recognise me.”</p>
+
+        <p>“I didn’t say that. Your face just looks familiar. That doesn’t mean I know you.”</p>
+
+        <p>I hesitate.</p>
+
+        <p>“I don’t know why, but I feel like your name starts with a V.”</p>
+
+        <p>He smiles.</p>
+
+        <p>“Victor.”</p>
+
+        <p>The name flashes like lightning, outlining something in the dark, then gone before I can make it out.</p>
+
+        <p>He asks how old I am.</p>
+
+        <p>“Twenty-one.”</p>
+
+        <p>“Thirty-one.”</p>
+
+        <p>“Don’t start that again.”</p>
+
+        <p>“Again?”</p>
+
+        <p>I stop.</p>
+
+        <p>I don’t know why I said that. The word crawled out from beneath my tongue before I could catch it.</p>
+
+        <p>“Stop trying to put things in my head.”</p>
+
+        <p>By the time we part, my head is hurting. It feels like someone is taking an eraser to my brain, scrubbing at something and leaving the grit behind.</p>
+
+        <p>I return to my room and sit on the bed. It’s narrow, with metal rails and a thin plastic mattress cover that crinkles when I move. There’s a red button beside the headboard. I reach towards it, then pull my hand back.</p>
+
+        <p>A plastic cup sits on the bedside table. There’s writing on it. I turn it around so the blank side faces me.</p>
+
+        <p>I don’t want to read anything else.</p>
+
+        <div class="chapter-num">IV</div>
+
+        <p>I’ve memorised his name: Victor.</p>
+
+        <p>I still don’t remember why.</p>
+
+        <p>He says we met when I was fourteen. I tell him we’ve barely met, and I’m twenty-one, not fourteen. The warmth ebbs from his cheeks. He blinks, and his face smooths out again.</p>
+
+        <p>Then he takes out his phone and dials a number.</p>
+
+        <p>A voice answers.</p>
+
+        <p>“Hello?”</p>
+
+        <p>I know that voice.</p>
+
+        <p>Owen.</p>
+
+        <p>My brother.</p>
+
+        <p>I freeze.</p>
+
+        <p>“She’s starting to remember,” Victor says into the phone.</p>
+
+        <p>I lunge for the phone. “How do you have my brother’s number?”</p>
+
+        <p>Victor pulls it away. “I’m an old family friend. Owen and I went to school together.”</p>
+
+        <p>“If you were a friend, you wouldn’t be making that call.”</p>
+
+        <p>Owen is already asking where we are. He says he’s on his way.</p>
+
+        <p>When the door opens, my brother walks in.</p>
+
+        <p>He’s wearing a white coat. A badge on his chest reads CONSULTANT.</p>
+
+        <p>My legs go weak.</p>
+
+        <p>My brother is twenty-four. He’s a medical student. He can’t be a consultant.</p>
+
+        <p>“Owen, what are you doing here?”</p>
+
+        <p>He doesn’t answer immediately. He approaches and looks me over like a patient.</p>
+
+        <p>“Iris, do you know his name?”</p>
+
+        <p>“I know it’s Victor. Just the name. Like someone shoved it into my mouth.”</p>
+
+        <p>Owen glances at Victor.</p>
+
+        <p>“Do you remember who he is?”</p>
+
+        <p>I hesitate, then shake my head.</p>
+
+        <p>Owen tells Victor I’m making progress. They exchange a look, speaking quietly about me as though I’m not standing between them.</p>
+
+        <p>Then a teenage girl walks in.</p>
+
+        <p>“Hi, sis.”</p>
+
+        <p>I stare at her.</p>
+
+        <p>“Emily is six,” I say. “She has a gap between her front teeth. She says ‘pasketti’ instead of ‘spaghetti’. You’re not her.”</p>
+
+        <p>The girl looks at me.</p>
+
+        <p>“I’m sixteen, sis.”</p>
+
+        <p>Owen steps forward. “Emily, don’t push her.”</p>
+
+        <p>Victor mentions a little girl. Owen asks whether he has told me about the child yet. The fake Emily looks between them, then retreats towards the doorway.</p>
+
+        <p>I back against the wall.</p>
+
+        <p>“Shut up. All of you. I’m leaving.”</p>
+
+        <p>Owen says he’ll call Mum.</p>
+
+        <p>“Don’t. Every time I say no, you just call someone else.”</p>
+
+        <p>I head for the door.</p>
+
+        <p>There’s no handle. Only a narrow glass observation window.</p>
+
+        <p>Through it, I see a long table outside. Someone in a white coat is sitting there, writing. On the wall is a whiteboard with the date and a list of names.</p>
+
+        <p>One of them is mine.</p>
+
+        <p>Iris.</p>
+
+        <p>I stop.</p>
+
+        <p>“Where am I?”</p>
+
+        <p>Owen says nothing.</p>
+
+        <p>Neither does Victor.</p>
+
+        <p>“Why am I here?”</p>
+
+        <div class="chapter-num">V</div>
+
+        <p>The man brings a little girl.</p>
+
+        <p>She looks about six, with big round eyes. She calls him Daddy, then turns towards me.</p>
+
+        <p>“Does Mummy remember me now?”</p>
+
+        <p>I take a step back.</p>
+
+        <p>“She is not Emily. You’re bringing a child in here just to put on a show?”</p>
+
+        <p>Victor crouches beside her.</p>
+
+        <p>“Mummy remembers you.”</p>
+
+        <p>“Stop it,” I say. “Don’t feed her lines.”</p>
+
+        <p>The girl keeps staring at me. She takes a small step forward, and something in me responds before I can stop it. My hand begins to reach towards her, then freezes.</p>
+
+        <p>Her eyes seem familiar.</p>
+
+        <p>I touch my stomach. Beneath my shirt, I feel a hard ridge under the skin. I lift the fabric and look down.</p>
+
+        <p>There’s a long scar below my navel. It’s pale and uneven, the edges slightly raised.</p>
+
+        <p>“What is this?”</p>
+
+        <p>“C-section,” Victor says.</p>
+
+        <p>I look at him.</p>
+
+        <p>“I’m twenty-one. How could I have a six-year-old?”</p>
+
+        <p>He doesn’t answer.</p>
+
+        <p>He only tells me he’ll see me next week.</p>
+
+        <p>That night, I dream.</p>
+
+        <p>I’m in the driver’s seat of a car. Rain strikes the windscreen. The car plunges into a river, and water pours in through the gaps. I try to undo my seat belt, but it won’t release.</p>
+
+        <p>A child is crying in the back seat.</p>
+
+        <p>I turn to reach for them, but my body won’t move.</p>
+
+        <p>The water rises.</p>
+
+        <p>I wake with my hair plastered to my face. My hands are shaking. I touch the scar on my belly. It itches beneath my fingertips.</p>
+
+        <p>A machine is beeping beside the bed.</p>
+
+        <p>A nurse comes in.</p>
+
+        <p>“Iris? Nightmares again?”</p>
+
+        <p>I stare at her.</p>
+
+        <p>“Where am I?”</p>
+
+        <p>“In your room,” she says. “You’ve been here the whole time.”</p>
+
+        <p>I want to ask what she means by “the whole time”.</p>
+
+        <p>But I’m afraid of the answer.</p>
+
+        <div class="chapter-num">VI</div>
+
+        <p>I’m wearing a hospital gown.</p>
+
+        <p>The room has white walls and an iron bed. I can’t remember how I got here, or when I changed clothes.</p>
+
+        <p>A young nurse comes in and asks whether I had another nightmare.</p>
+
+        <p>“How do you know it’s another one?”</p>
+
+        <p>She says she’s my named nurse. My mother, Sue, is her mentor.</p>
+
+        <p>Sue.</p>
+
+        <p>My mother is a nurse. I know that. But I don’t remember ever being hospitalised.</p>
+
+        <p>“Who’s Victor?”</p>
+
+        <p>“Dr Hale?”</p>
+
+        <p>“I don’t know his surname. The man who keeps coming here.”</p>
+
+        <p>“He’s your husband.”</p>
+
+        <p>I let out a dry laugh.</p>
+
+        <p>“My husband.”</p>
+
+        <p>She tells me I’ll probably forget this conversation soon. Then she points to the notebook on my bedside table.</p>
+
+        <p>“You should read what you wrote.”</p>
+
+        <p>I open it.</p>
+
+        <p>The first page is covered in my handwriting.</p>
+
+        <div class="note-block">
+          <p>Don’t forget.</p>
+          <p>Born in 1995.</p>
+          <p>It’s 2026.</p>
+          <p>You have a daughter...</p>
+        </div>
+
+        <p>I read the lines again.</p>
+
+        <p>1995</p>
+
+        <p>2026</p>
+
+        <p>I do the calculation.</p>
+
+        <p>Thirty-one.</p>
+
+        <p>I sit very still.</p>
+
+        <p>Outside the window, trees sway in the wind. Beyond them stands a building with an ambulance parked outside.</p>
+
+        <p>I look around the room.</p>
+
+        <p>The café table is a folding bed-tray. The dormitory bed is an iron frame with rails. The red button is a call button. The hallway is a ward corridor.</p>
+
+        <p>The observation window is part of the door.</p>
+
+        <p>The drip stand has been beside me all along.</p>
+
+        <p>I had seen these things. I had simply understood them differently.</p>
+
+        <p>The realisation makes me dizzy.</p>
+
+        <p>I look down at the notebook again.</p>
+
+        <p><em>You have a daughter...</em></p>
+
+        <p>I close it.</p>
+
+        <p>I am in hospital.</p>
+
+        <p>I have been in hospital.</p>
+
+        <p>And I don’t know how long I’ve been here.</p>
+
+        <div class="chapter-num">VII</div>
+
+        <p>Victor comes in with flowers and a cake in a box.</p>
+
+        <p>He says it’s our wedding anniversary. Seven years.</p>
+
+        <p>I do the maths. We married when I was twenty-four. If I’m thirty-one now, that makes sense. A six-year-old daughter would make sense, too.</p>
+
+        <p>But the arithmetic doesn’t make the life feel like mine.</p>
+
+        <p>“Prove it,” I say.</p>
+
+        <p>He takes out his phone and shows me photographs.</p>
+
+        <p>There I am in a white dress, smiling so widely that my gums show. Victor stands beside me. He looks younger, but it’s unmistakably him.</p>
+
+        <p>I look happy.</p>
+
+        <p>Really happy.</p>
+
+        <p>I don’t remember a second of it.</p>
+
+        <p>“How old are you?” he asks.</p>
+
+        <p>“Twenty-one.”</p>
+
+        <p>He points to the notebook.</p>
+
+        <p>“Thirty-one.”</p>
+
+        <p>“I know what the book says. You can’t force me to believe I’ve aged a decade.”</p>
+
+        <p>He picks up a mirror and holds it in front of me.</p>
+
+        <p>A pale, worn-out woman stares back. Fine lines gather around her eyes. The corners of her mouth droop slightly.</p>
+
+        <p>I lift my hand to my face.</p>
+
+        <p>The woman in the mirror does the same.</p>
+
+        <p>I turn away.</p>
+
+        <p>“That’s not me.”</p>
+
+        <p>“You’re still beautiful, Iris.”</p>
+
+        <p>“Stop.”</p>
+
+        <p>He puts the mirror down.</p>
+
+        <p>He takes the cake out. Seven candles stand in the icing. I don’t touch it.</p>
+
+        <p>He says Astra wants to see me next week.</p>
+
+        <p>“Who’s Astra?”</p>
+
+        <p>“Our daughter. She’s six.”</p>
+
+        <p>“I only know that name because you just told me.”</p>
+
+        <p>He says I’m getting better at retaining things. That I’ve managed to hold on to memories for three weeks now.</p>
+
+        <p>“We can have a fresh start,” he says.</p>
+
+        <p>A fresh start.</p>
+
+        <p>He talks like I can just walk into it. To me, the ground feels like water.</p>
+
+        <p>Victor leaves. I hear the lock click.</p>
+
+        <p>Then, through the door, I hear him whisper to the nurse.</p>
+
+        <p>“Don’t let her see the medical records again.”</p>
+
+        <p>His footsteps fade.</p>
+
+        <p>I pick up the notebook.</p>
+
+        <p>What else have I forgotten?</p>
+
+        <div class="chapter-num">VIII</div>
+
+        <p>When Astra comes, she runs straight towards me and throws her arms around my legs.</p>
+
+        <p>She’s stronger than she looks. Her small body presses against me as though she’s trying to pull me back to shore.</p>
+
+        <p>I crouch down, unsure what I’m supposed to do.</p>
+
+        <p>Before I can speak, Victor whispers, “Call Mummy.”</p>
+
+        <p>Astra holds out a flower.</p>
+
+        <p>It’s folded from medical chart paper, its edges sharp and carefully creased. She places it in my palm.</p>
+
+        <p>“Mummy, this is for you.”</p>
+
+        <p>I look at her eyes. They are round and familiar, and for one brief moment I see something of myself in them.</p>
+
+        <p>I don’t remember giving birth to her.</p>
+
+        <p>I don’t remember holding her as a baby.</p>
+
+        <p>I don’t remember being her mother.</p>
+
+        <p>“What am I supposed to say?” I ask.</p>
+
+        <p>Victor stands calmly in the doorway, hands in his pockets.</p>
+
+        <p>“She used to love this song,” he says.</p>
+
+        <p>He plays a soft melody on his phone.</p>
+
+        <p>The music begins, but all I hear is water rushing into a car.</p>
+
+        <p>I shift backwards.</p>
+
+        <p>“Victor, can I be discharged?”</p>
+
+        <p>He looks at me.</p>
+
+        <p>“Owen said I could go home. Back to my own room.”</p>
+
+        <p>“No rush, Iris.” He approaches and rests a hand on my shoulder. Through the thin gown, I feel the warmth of his fingers. “When you’re ready, we’ll go home.”</p>
+
+        <p>When they leave, the room falls silent.</p>
+
+        <p>I walk to the window. The light filtering through the curtain has the same sickly glare as the hallway.</p>
+
+        <p>A shadow flickers behind the observation window in the door.</p>
+
+        <p>I look down at the paper flower.</p>
+
+        <p>There’s ink on it.</p>
+
+        <p>My handwriting.</p>
+
+        <p>I throw it into the bin.</p>
+
+        <p>A few seconds later, I retrieve it and hold it tightly in my fist.</p>
+
+        <p>I can’t keep twenty-one alive any more.</p>
+
+        <div class="chapter-num">IX</div>
+
+        <p>Victor’s words keep looping in my head.</p>
+
+        <p><em>Don’t let her see the medical records again.</em></p>
+
+        <p>The evening shift is chaotic. The ward door has been left unlocked, and I slip into the doctor’s office.</p>
+
+        <p>I search through the drawers.</p>
+
+        <p>At the bottom of the third one, I find a manila folder.</p>
+
+        <p>My name is on it. My date of birth is beneath it.</p>
+
+        <p>Then I see a line in the medical history.</p>
+
+        <div class="note-block">
+          <p>Obstetric history: G2P2.</p>
+        </div>
+
+        <p>I stare at it.</p>
+
+        <p>My mother is a nurse. I used to flip through her books as a child. I know what the abbreviation means.</p>
+
+        <p>Two pregnancies.</p>
+
+        <p>Two births.</p>
+
+        <p>Two children.</p>
+
+        <p>I’m still staring at the page when the door opens.</p>
+
+        <p>My nurse stands there.</p>
+
+        <p>I slam the file shut and press my back against the cold metal cabinet. For a moment, neither of us speaks.</p>
+
+        <p>She doesn’t yell. She only looks at me, her expression grim.</p>
+
+        <p>“Go back to your room, Iris. I’ll have to tell your brother.”</p>
+
+        <p>The next day, Owen comes to see me.</p>
+
+        <p>He says I shouldn’t have been snooping.</p>
+
+        <p>“I saw the G2P2.”</p>
+
+        <p>“That’s medical terminology.”</p>
+
+        <p>“Two children isn’t terminology. It’s my life.”</p>
+
+        <p>He looks at me.</p>
+
+        <p>“Astra is one,” I say. “Where’s the other?”</p>
+
+        <p>He remains silent.</p>
+
+        <p>A sharp headache begins behind my eyes. The familiar sensation returns, like an eraser scrubbing at my brain.</p>
+
+        <p>I look at Owen and suddenly understand something.</p>
+
+        <p>He has been coming to see me for years. Rounds. Evaluations. Conversations I cannot remember. Each time, I must have met him again as though he were a stranger.</p>
+
+        <p>“How long have you been lying to me?”</p>
+
+        <p>My voice trembles.</p>
+
+        <p>He doesn’t answer.</p>
+
+        <p>Instead, he turns towards Victor, who is just walking in.</p>
+
+        <p>“She saw the records.”</p>
+
+        <p>Then he walks out.</p>
+
+        <p>It’s just Victor and me now.</p>
+
+        <p>“Who the hell are you?”</p>
+
+        <p>“I’m your husband.”</p>
+
+        <p>“Then where is the other child?”</p>
+
+        <p>He doesn’t answer, just watches me.</p>
+
+        <p>I look out the window.</p>
+
+        <p>I don’t remember the wedding. I don’t remember Astra’s eyes.</p>
+
+        <p>And now, I only know I had another child because of a piece of paper.</p>
+
+        <div class="chapter-num">X</div>
+
+        <p>Owen comes back later.</p>
+
+        <p>He isn’t evaluating me any more. There’s a weary honesty in his face, something I haven’t seen before.</p>
+
+        <p>He sits down.</p>
+
+        <p>“When you were pregnant with Rowan,” he says, “you told Mum, Dad, and me yourself.”</p>
+
+        <p>Rowan.</p>
+
+        <p>Hearing the name for the first time feels like a shard of glass embedding itself in my consciousness.</p>
+
+        <p>I open the notebook on my bedside table and find a photograph tucked inside.</p>
+
+        <p>A baby boy, perhaps one year old, sitting in a plastic chair and clutching a cracker.</p>
+
+        <p>On the back, in shaky handwriting—my handwriting—it says:</p>
+
+        <div class="note-block">
+          <p>Rowan. One year old. Don’t forget.</p>
+        </div>
+
+        <p>I turn the photograph over and over. The edges are worn, as if someone has handled it a thousand times.</p>
+
+        <p>“Where is Rowan?”</p>
+
+        <p>Owen looks at Victor.</p>
+
+        <p>Victor won’t meet my eyes.</p>
+
+        <p>Owen sighs. His voice drops to a whisper.</p>
+
+        <p>“Iris... four years ago, you were driving after drinking. You went into the river. Rowan was in the car...”</p>
+
+        <p>“No,” I say, almost automatically. “I don’t drink and drive. I wouldn’t—”</p>
+
+        <p>The sentence dies in my throat. I don’t know what the thirty-one-year-old version of me would do. She is a stranger who happens to live inside my skin.</p>
+
+        <p>A cold tightness clamps around my ribs, as if the air in the room has suddenly turned heavy and wet. Beneath my thumb, the glossy surface of the photograph bends slightly. My other hand drops to my stomach, pressing against the pale ridge beneath the gown.</p>
+
+        <p>I stare at him.</p>
+
+        <p>“And I survived?”</p>
+
+        <p>The sound of rushing water fills my head.</p>
+
+        <p>Owen says quietly, “The rescue report said you were trapped behind the wheel, with water up to your chest. By the time they pulled you out, the trauma was severe.”</p>
+
+        <p>I look down at the photograph.</p>
+
+        <p>“What happened to him?”</p>
+
+        <p>Owen says nothing.</p>
+
+        <p>His silence answers.</p>
+
+        <p>My stomach turns, and something empty opens inside my chest. I stare at the boy. I rub my thumb over the soft, frayed edges of the paper.</p>
+
+        <p>I try to summon a face. A soft infant contour. A smile. A sound.</p>
+
+        <p>Nothing comes.</p>
+
+        <p>Only the shrill, hollow scream from my dreams.</p>
+
+        <p>My breath catches—half a gasp, half a dry, broken laugh.</p>
+
+        <p>“So that’s why you hid it?” I look at Victor. My voice is shaking now, though my eyes remain painfully dry. “If I remember the child, I remember I killed him. That’s your version of protection?”</p>
+
+        <p>Victor doesn’t speak.</p>
+
+        <p>His calm expression turns a dead, greyish white in the light.</p>
+
+        <p>It wasn’t the truth he was trying to keep from me—just the moment I remembered it.</p>
+
+        <div class="chapter-num">XI</div>
+
+        <p>That night, I’m back in the water.</p>
+
+        <p>This time, the dream doesn’t blur at the edges. I can feel the river pressing against the car, cold enough to hurt. Above me, the surface trembles with a distant, broken light. From the back seat comes a cry—muffled, as if the water has wrapped itself around the sound.</p>
+
+        <p>A child is crying.</p>
+
+        <p>I know who it is.</p>
+
+        <p>The man in the white coat stands outside the car window. His face remains indistinct, but something about him is painfully familiar. He looks at me through the glass, weary from asking the same question too many times.</p>
+
+        <p>“Have you made your choice?” he asks.</p>
+
+        <p>I can’t tell whether his voice comes from outside the car or from somewhere inside my head.</p>
+
+        <p>“You can stay twenty-one,” he says. “You can keep the life you remember. Or you can hold on to the truth—that you killed your son—and live with it in this room.”</p>
+
+        <p>I stare at him. The child keeps crying.</p>
+
+        <p>“That’s not a choice,” I say. “That’s a punishment.”</p>
+
+        <p>I wake with a gasp.</p>
+
+        <p>Victor is beside the bed. Owen stands a little further away, his white coat catching the light. For a moment, the room tilts. I scramble backwards until my shoulders hit the wall.</p>
+
+        <p>“Don’t touch me!”</p>
+
+        <p>Victor reaches towards me, then stops.</p>
+
+        <p>“I heard him crying in the water,” I say. My voice breaks. “I was right there, and I didn’t do anything. I just watched.”</p>
+
+        <p>“Iris, stay calm. It was a dream.”</p>
+
+        <p>He moves closer. I shove his hand away.</p>
+
+        <p>“I remember Rowan’s face.”</p>
+
+        <p>The words seem to change the room. Victor’s face tightens. He looks towards Owen, waiting for something. Permission, perhaps. An instruction.</p>
+
+        <p>I try to say the name of the man in the dream. I want to ask why he keeps making me choose. The name is right there, almost formed.</p>
+
+        <p>Then it disappears.</p>
+
+        <p>A cold emptiness rises from my feet, spreading through my legs and chest. The thought slips away, pulled under. I grasp for it, but there’s nothing to hold. Only the echo of a child crying.</p>
+
+        <p>Owen is typing on his tablet.</p>
+
+        <p>I look at him. Then at Victor.</p>
+
+        <p>They’re talking in low voices, right in front of me, like they’re reviewing a chart.</p>
+
+        <p>“Are you talking about me?” I whisper. “I’m right here. I can hear you.”</p>
+
+        <p>Neither answers immediately.</p>
+
+        <p>They ask what I remember. I tell them: water. A baby crying. A man in a white coat telling me I have to choose.</p>
+
+        <p>Victor kneels beside the bed. His voice is gentle, practised.</p>
+
+        <p>“You don’t have to choose any more, Iris. It’s over.”</p>
+
+        <p>I look at him. Then I begin to laugh.</p>
+
+        <p>It comes out unevenly, almost like a sob. Tears run down my face and darken the sheets.</p>
+
+        <p>“No,” I say. “You’re all deciding what I’m allowed to know for the rest of my life.”</p>
+
+        <div class="chapter-num">XII</div>
+
+        <p>Later, Victor tries to hug me.</p>
+
+        <p>I see it coming and step away.</p>
+
+        <p>“I remember you,” I say. “I remember your face. That doesn’t mean you can touch me.”</p>
+
+        <p>He lowers his arms. He opens his mouth, then closes it without a word.</p>
+
+        <p>“You shouldn’t have to stay in hospital any more,” he tells me eventually. “Your parents have a room ready for you. Legally, they’re your guardians.”</p>
+
+        <p>I look at him.</p>
+
+        <p>“So I’m just something to be signed for?”</p>
+
+        <p>“That’s not what I meant.”</p>
+
+        <p>“But it’s what I am, isn’t it?”</p>
+
+        <p>He has no answer.</p>
+
+        <p>When my parents arrive, I watch them for a long time. Their faces are familiar, yet it’s like looking at them through fogged glass.</p>
+
+        <p>My father comes closer.</p>
+
+        <p>“Let’s go home, sweetheart.”</p>
+
+        <p>I want to recognise the voice. I want the word home to mean something.</p>
+
+        <p>“Give me a few minutes to pack,” I say.</p>
+
+        <p>Two hours later, I’m standing in a room that is supposed to be mine.</p>
+
+        <p>I recognise the desk. I recognise the window and the way it opens a little further on one side than the other. But the notes scattered across the desk mean nothing to me. I don’t remember writing them, or why someone thought they were important enough to keep.</p>
+
+        <p>Victor stands near the doorway.</p>
+
+        <p>“Some of those are mine,” he says.</p>
+
+        <p>I pick up a folded piece of paper. The handwriting is familiar, though I can’t remember the hand that made it.</p>
+
+        <p>“Some are yours,” I repeat.</p>
+
+        <p>He nods. “You wrote the others a long time ago.”</p>
+
+        <p>I turn the paper over. There are numbers, short sentences, reminders. I read them twice, but they remain strangely distant.</p>
+
+        <p>I don’t answer.</p>
+
+        <p>Astra comes running into the room.</p>
+
+        <p>“Mummy!”</p>
+
+        <p>She wraps her arms around my legs. I look down at her, caught between the instinct to hold her and the fear of pretending to feel something I can’t find.</p>
+
+        <p>Slowly, I lift my arms and put them around her.</p>
+
+        <p>“Hi,” I say.</p>
+
+        <p>She looks up at me.</p>
+
+        <p>“I’m here,” I tell her. “I’m not going anywhere.”</p>
+
+        <p>For a moment, I almost believe it.</p>
+
+        <p>After Astra leaves, I stand alone in the room. My hand rests over the soft knit of my jumper, feeling the scar beneath my navel. Outside the window, golden autumn leaves drift past the glass. The notebook lies on the desk beside a small calendar turned to October, a few dates circled in my mother’s neat handwriting. The paper flower sits on the bedside table, its folded petals slightly crushed.</p>
+
+        <p>Then vertigo hits.</p>
+
+        <p>I stare at the notes on the desk. The ink seems to shift, the letters twisting into shapes I can no longer read. The handwriting looks alien. I blink, and the air smells sharply of disinfectant.</p>
+
+        <p>My hand is still pressed to my stomach, only the jumper is gone. Beneath my palm is the thin cloth of a hospital gown.</p>
+
+        <p>Beside the notebook, the calendar is turned to December. Whole weeks have been crossed out in heavy, uneven strokes—my handwriting, though I don’t remember making a single mark.</p>
+
+        <p>I turn towards the window.</p>
+
+        <p>Paper snowflakes are taped along the glass, and a thin strand of silver tinsel hangs across the frame. Outside, the trees are bare and dusted with snow. Beyond them lie the garden, the porter with the wheelchair, the building with an ambulance parked outside—all of it wavering beneath a pale winter sky, like a reflection disturbed by water.</p>
+
+        <p>A cold, damp heaviness rolls over me.</p>
+
+        <p>I shake my head.</p>
+
+        <p>The room changes.</p>
+
+        <p>The drip stand becomes a floor lamp. The observation window disappears, replaced by a wooden frame and warm curtains. The paper snowflakes vanish from the glass. Outside, there is no snow, no garden. There is a familiar street, washed in afternoon sunlight.</p>
+
+        <p>I look down.</p>
+
+        <p>On the table sits a cold latte. The foam has collapsed, leaving a ring of dried milk along the side. A strip of white tape is wrapped around the cup.</p>
+
+        <p>I pick it up and peel the tape away.</p>
+
+        <p>Just a string of random numbers.</p>
+
+        <p>I toss it into the bin.</p>
+
+        <p>My phone screen is lit. I’m looking at something, but for the life of me, I can’t remember what.</p>
+
+        <p>I feel fine. It’s a nice day.</p>
+
+        <p>I’m twenty-one, sitting in a coffee shop by the window, waiting for someone to show up.</p>
+
+        <p>A man walks towards me. About forty, wearing a charcoal coat. He watches me with a strange, patient expression.</p>
+
+        <p>“Hi, Iris,” he says.</p>
+
+        <p>I look up and smile politely.</p>
+
+        <p>“Oh, hi. Do we know each other?”</p>
+
+        <p>He stops beside the table. His thumb hovers over his phone screen, as though he’s recording something.</p>
+
+        <p>“As of a minute ago,” he says. “My name is Victor.”</p>
+      </article>
+
+      <footer class="exhibit-end-footer">
+        <div class="exhibit-end-meta">END OF EXHIBIT A // ARCHIVED UNDER FORM ◊-884</div>
+        <button type="button" class="back-btn" id="backToMainBottomBtn">← Return to Anybody Home?</button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const mainView = document.getElementById('mainView');
+      const exhibitView = document.getElementById('exhibitView');
+      const signBtn = document.getElementById('signBtn');
+      const signBtnText = document.getElementById('signBtnText');
+      const translateBtn = document.getElementById('translateBtn');
+      const errorMsg = document.getElementById('errorMsg');
+      const agreementPanel = document.getElementById('agreementPanel');
+      const recStatus = document.getElementById('recStatus');
+      const signedStamp = document.getElementById('signedStamp');
+      const flashOverlay = document.getElementById('flashOverlay');
+      const endingSection = document.getElementById('endingSection');
+      const lockedHint = document.getElementById('lockedHint');
+
+      const inlineExhibitBox = document.getElementById('inlineExhibitBox');
+      const inlineExhibitTitle = document.getElementById('inlineExhibitTitle');
+      const inlineExhibitSub = document.getElementById('inlineExhibitSub');
+      const inlineOpenBtn = document.getElementById('inlineOpenBtn');
+      const openExhibitBtn = document.getElementById('openExhibitBtn');
+      const backToMainBtn = document.getElementById('backToMainBtn');
+      const backToMainBottomBtn = document.getElementById('backToMainBottomBtn');
+      const progressBar = document.getElementById('progressBar');
+
+      let translateAttempts = 0;
+      let savedMainScrollY = 0;
+      let isExhibitUnlocked = false;
+
+      // Translation easter egg
+      translateBtn.addEventListener('click', function () {
+        translateAttempts += 1;
+        if (translateAttempts === 1) {
+          errorMsg.textContent = "Error 403: Clearance tier insufficient. Please tap the green tick. You're holding up the queue.";
+        } else if (translateAttempts === 2) {
+          errorMsg.textContent = "Notice: Translation requests are logged under Clause § 3.09. Please tap the green tick.";
+        } else {
+          errorMsg.textContent = "Hayley. Tap the green tick.";
+        }
+        errorMsg.classList.add('visible');
+      });
+
+      // Sign & unlock ending + Exhibit A
+      signBtn.addEventListener('click', function () {
+        if (signBtn.disabled) return;
+
+        isExhibitUnlocked = true;
+
+        flashOverlay.classList.add('active');
+        setTimeout(function () {
+          flashOverlay.classList.remove('active');
+        }, 160);
+
+        signBtn.disabled = true;
+        signBtnText.textContent = 'SIGNED';
+        translateBtn.style.display = 'none';
+        errorMsg.classList.remove('visible');
+        lockedHint.style.display = 'none';
+
+        agreementPanel.classList.add('signed');
+        recStatus.textContent = 'RECORD ARCHIVED';
+
+        // Update inline status row in the document
+        const subjectSpans = agreementPanel.querySelectorAll('.doc-subject-row strong');
+        if (subjectSpans[2]) {
+          subjectSpans[2].textContent = 'UNLOCKED';
+        }
+
+        const now = new Date();
+        const timestamp = now.toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        signedStamp.textContent =
+          '✓ SIGNATURE ACCEPTED — TRANSIT COMPLETED AT ' +
+          timestamp +
+          ' — EXHIBIT A RELEASED.';
+
+        // Unlock inline exhibit box
+        inlineExhibitBox.classList.add('unlocked');
+        inlineExhibitTitle.textContent = '[ EXHIBIT A // UNLOCKED: "FROM ONE MINUTE AGO" ]';
+        inlineExhibitSub.textContent = 'Rights acquired under Form ◊-884. Transcript available.';
+
+        // Reveal ending
+        endingSection.classList.add('unlocked');
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            endingSection.classList.add('visible');
+            endingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+      });
+
+      // View Switching Helpers
+      function openExhibit(pushState) {
+        if (!isExhibitUnlocked) return;
+        savedMainScrollY = window.scrollY;
+        mainView.classList.add('hidden');
+        exhibitView.classList.remove('hidden');
+        document.body.classList.add('exhibit-mode');
+        document.title = 'From One Minute Ago — Exhibit A';
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        updateProgressBar();
+
+        if (pushState && window.history && window.history.pushState) {
+          window.history.pushState({ view: 'exhibit' }, '', '#exhibit-a');
+        }
+      }
+
+      function closeExhibit(fromPopState) {
+        exhibitView.classList.add('hidden');
+        mainView.classList.remove('hidden');
+        document.body.classList.remove('exhibit-mode');
+        document.title = 'Anybody Home?';
+        window.scrollTo({ top: savedMainScrollY, behavior: 'instant' });
+
+        if (!fromPopState && window.location.hash === '#exhibit-a' && window.history && window.history.back) {
+          window.history.back();
+        }
+      }
+
+      openExhibitBtn.addEventListener('click', function () {
+        openExhibit(true);
+      });
+
+      inlineOpenBtn.addEventListener('click', function () {
+        openExhibit(true);
+      });
+
+      backToMainBtn.addEventListener('click', function () {
+        closeExhibit(false);
+      });
+
+      backToMainBottomBtn.addEventListener('click', function () {
+        closeExhibit(false);
+      });
+
+      // Support mobile browser Back button
+      window.addEventListener('popstate', function () {
+        if (!exhibitView.classList.contains('hidden')) {
+          closeExhibit(true);
+        }
+      });
+
+      // Reading progress bar for Exhibit A
+      function updateProgressBar() {
+        if (exhibitView.classList.contains('hidden')) return;
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct + '%';
+      }
+
+      window.addEventListener('scroll', updateProgressBar, { passive: true });
+    })();
+  </script>
+</body>
+</html>
